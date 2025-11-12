@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import toast from 'react-hot-toast';
-import { MapPin, Calendar, User, Tag, Video } from 'lucide-react';
+import { MapPin, Calendar, User, Tag, Video, Upload, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatLostItem } from '../lib/formatters';
+import apiClient from '../lib/apiClient';
 
 const LostItemDetails = () => {
   const { id } = useParams();
@@ -16,11 +16,23 @@ const LostItemDetails = () => {
   const [claimData, setClaimData] = useState({ description: '', contact: '' });
   const [submitting, setSubmitting] = useState(false);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  const [proofImages, setProofImages] = useState([]);
+  const [proofPreviews, setProofPreviews] = useState([]);
+  const [proofVideo, setProofVideo] = useState(null);
+  const [proofVideoPreview, setProofVideoPreview] = useState(null);
+  const resetClaimForm = () => {
+    setClaimData({ description: '', contact: '' });
+    setProofImages([]);
+    setProofPreviews([]);
+    setProofVideo(null);
+    setProofVideoPreview(null);
+  };
+
 
   useEffect(() => {
     const fetchItem = async () => {
       try {
-        const response = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/items/lost/${id}`);
+        const response = await apiClient.get(`/api/items/lost/${id}`);
         const payload = response.data?.data?.item;
         if (!payload) {
           throw new Error('Item not found');
@@ -39,6 +51,74 @@ const LostItemDetails = () => {
     fetchItem();
   }, [id]);
 
+  const handleProofImagesChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    const validFiles = [];
+
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/')) {
+        toast.error(`${file.name} is not an image file`);
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error(`${file.name} is larger than 5MB`);
+        return;
+      }
+      validFiles.push(file);
+    });
+
+    if (!validFiles.length) {
+      e.target.value = '';
+      return;
+    }
+
+    validFiles.forEach((file) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProofPreviews((prev) => [...prev, reader.result]);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    setProofImages((prev) => [...prev, ...validFiles]);
+    e.target.value = '';
+  };
+
+  const removeProofImage = (index) => {
+    setProofImages((prev) => prev.filter((_, i) => i !== index));
+    setProofPreviews((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleProofVideoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('video/')) {
+      toast.error('Please upload a valid video file');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 30 * 1024 * 1024) {
+      toast.error('Video size should be less than 30MB');
+      e.target.value = '';
+      return;
+    }
+
+    setProofVideo(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setProofVideoPreview(reader.result);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const removeProofVideo = () => {
+    setProofVideo(null);
+    setProofVideoPreview(null);
+  };
+
   const handleClaim = async (e) => {
     e.preventDefault();
     if (!token) {
@@ -49,18 +129,34 @@ const LostItemDetails = () => {
 
     setSubmitting(true);
     try {
-      await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL}/api/claims`,
-        {
-          item_id: Number(id),
-          item_type: 'lost',
-          verification_details: JSON.stringify(claimData)
+      if (!proofImages.length && !proofVideo) {
+        toast.error('Please upload at least one proof photo or video');
+        setSubmitting(false);
+        return;
+      }
+
+      const submitData = new FormData();
+      submitData.append('item_id', Number(id));
+      submitData.append('item_type', 'lost');
+      submitData.append('verification_details', JSON.stringify(claimData));
+
+      proofImages.forEach((file) => {
+        submitData.append('proof_images', file);
+      });
+
+      if (proofVideo) {
+        submitData.append('proof_video', proofVideo);
+      }
+
+      await apiClient.post('/api/claims', submitData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
         },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      });
       toast.success('Claim submitted successfully!');
       setShowClaimModal(false);
-      setClaimData({ description: '', contact: '' });
+      resetClaimForm();
     } catch (error) {
       const message =
         error.response?.data?.error ||
@@ -239,7 +335,10 @@ const LostItemDetails = () => {
 
             <div className="flex gap-4">
               <button
-                onClick={() => setShowClaimModal(true)}
+                onClick={() => {
+                  resetClaimForm();
+                  setShowClaimModal(true);
+                }}
                 className="flex-1 btn-primary"
                 data-testid="claim-item-btn"
               >
@@ -281,13 +380,90 @@ const LostItemDetails = () => {
                   data-testid="claim-contact"
                 />
               </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">Proof Photos *</label>
+                <div className="border-2 border-dashed border-slate-300 rounded-lg p-5 text-center hover:border-blue-500 transition-colors cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleProofImagesChange}
+                    className="hidden"
+                    id="claim-proof-images"
+                  />
+                  <label htmlFor="claim-proof-images" className="cursor-pointer flex flex-col items-center gap-2">
+                    <Upload className="w-7 h-7 text-slate-400" />
+                    <p className="text-sm text-slate-600">
+                      Upload photos that prove ownership (receipt, serial number, etc.)
+                    </p>
+                    <p className="text-xs text-slate-500">PNG, JPG up to 5MB each</p>
+                  </label>
+                </div>
+                {proofPreviews.length > 0 && (
+                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {proofPreviews.map((preview, index) => (
+                      <div key={index} className="relative">
+                        <div className="relative w-full h-40 rounded-lg overflow-hidden border-2 border-slate-200">
+                          <img src={preview} alt={`Proof preview ${index + 1}`} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => removeProofImage(index)}
+                            className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">Optional Proof Video</label>
+                <div className="border-2 border-dashed border-slate-300 rounded-lg p-5 text-center hover:border-blue-500 transition-colors cursor-pointer">
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={handleProofVideoChange}
+                    className="hidden"
+                    id="claim-proof-video"
+                  />
+                  <label htmlFor="claim-proof-video" className="cursor-pointer flex flex-col items-center gap-2">
+                    <Video className="w-7 h-7 text-slate-400" />
+                    <p className="text-sm text-slate-600">
+                      Optional: upload a short clip to help admins verify your claim
+                    </p>
+                    <p className="text-xs text-slate-500">MP4, MOV, or WebM up to 30MB</p>
+                  </label>
+                </div>
+                {proofVideoPreview && (
+                  <div className="relative mt-4">
+                    <div className="relative w-full rounded-lg overflow-hidden border-2 border-slate-200">
+                      <video src={proofVideoPreview} className="w-full" controls />
+                      <button
+                        type="button"
+                        onClick={removeProofVideo}
+                        className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-2">
+                      Videos are stored securely and only visible to administrators.
+                    </p>
+                  </div>
+                )}
+              </div>
               <div className="flex gap-3 pt-4">
                 <button type="submit" disabled={submitting} className="flex-1 btn-primary" data-testid="submit-claim-btn">
                   {submitting ? 'Submitting...' : 'Submit Claim'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowClaimModal(false)}
+                  onClick={() => {
+                    setShowClaimModal(false);
+                    resetClaimForm();
+                  }}
                   className="flex-1 btn-secondary"
                   data-testid="cancel-claim-btn"
                 >

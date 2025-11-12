@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import axios from 'axios';
+import apiClient from '../lib/apiClient';
 
 const AuthContext = createContext();
 
@@ -26,8 +26,8 @@ export const AuthProvider = ({ children }) => {
       }
 
       try {
-        const response = await axios.get(
-          `${process.env.REACT_APP_BACKEND_URL}/api/auth/me`,
+        const response = await apiClient.get(
+          '/api/auth/me',
           {
             headers: { Authorization: `Bearer ${storedToken}` }
           }

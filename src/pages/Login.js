@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { LogIn, Mail, Lock } from 'lucide-react';
+import apiClient from '../lib/apiClient';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -16,10 +16,7 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL}/api/auth/login`,
-        formData
-      );
+      const response = await apiClient.post('/api/auth/login', formData);
 
       const { data } = response.data || {};
       if (!data?.access_token || !data?.user) {

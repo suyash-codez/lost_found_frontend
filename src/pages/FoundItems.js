@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import apiClient from '../lib/apiClient';
 import ItemCard from '../components/ItemCard';
 import Loader from '../components/Loader';
 import { Search, Filter } from 'lucide-react';
@@ -15,14 +15,24 @@ const FoundItems = () => {
   useEffect(() => {
     const fetchItems = async () => {
       try {
-        const response = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/items/found`);
+        // Fetch all found items regardless of status (available, claimed, closed)
+        const response = await apiClient.get('/api/items/found');
+        console.log('Full API response:', response.data);
+        
         const payload = response.data?.data?.items ?? [];
+        console.log('Raw items from API:', payload.length, 'items');
+        console.log('Items with statuses:', payload.map(item => ({ id: item.id, title: item.title, status: item.status })));
+        
         const formattedItems = payload.map(formatFoundItem);
+        console.log('Formatted items:', formattedItems.length, 'items');
+        console.log('Formatted items with workflowStatus:', formattedItems.map(item => ({ id: item.id, title: item.title, workflowStatus: item.workflowStatus })));
 
+        // Show ALL items including claimed and closed ones - no status filtering
         setItems(formattedItems);
         setFilteredItems(formattedItems);
       } catch (error) {
         console.error('Error fetching found items:', error);
+        console.error('Error details:', error.response?.data);
       } finally {
         setLoading(false);
       }
@@ -34,6 +44,8 @@ const FoundItems = () => {
   useEffect(() => {
     let filtered = [...items];
 
+    // Don't filter by status - show all items (available, claimed, closed)
+    // Only filter by search term and category
     if (searchTerm) {
       filtered = filtered.filter((item) =>
         item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -50,12 +62,25 @@ const FoundItems = () => {
   }, [searchTerm, categoryFilter, items]);
 
   const categories = ['all', ...new Set(items.map((item) => item.category).filter(Boolean))];
+  
+  // Count items by status for debugging
+  const statusCounts = {
+    available: items.filter(item => item.workflowStatus === 'available').length,
+    claimed: items.filter(item => item.workflowStatus === 'claimed').length,
+    closed: items.filter(item => item.workflowStatus === 'closed').length,
+    total: items.length
+  };
 
   return (
     <div className="container mx-auto px-4 py-6 animate-fade-in">
       <div className="mb-6">
         <h1 className="text-3xl md:text-4xl font-bold text-slate-800 mb-2" data-testid="found-items-title">Found Items</h1>
         <p className="text-sm text-slate-600">Browse through reported found items and claim yours if you find it.</p>
+        {statusCounts.total > 0 && (
+          <div className="mt-2 text-xs text-slate-500">
+            Showing {statusCounts.total} items: {statusCounts.available} available, {statusCounts.claimed} claimed, {statusCounts.closed} returned
+          </div>
+        )}
       </div>
 
       {/* Search and Filter */}

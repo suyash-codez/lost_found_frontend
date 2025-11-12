@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { Package, Upload, X, Video } from 'lucide-react';
+import apiClient from '../lib/apiClient';
 
 const ReportFound = () => {
   const navigate = useNavigate();
@@ -114,8 +114,8 @@ const ReportFound = () => {
         submitData.append('video', videoFile);
       }
 
-      await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL}/api/items/found`,
+      await apiClient.post(
+        '/api/items/found',
         submitData,
         { 
           headers: { 

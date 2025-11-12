@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import { MapPin, Calendar, User, Tag, Video } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { formatFoundItem } from '../lib/formatters';
+import apiClient from '../lib/apiClient';
 
 const FoundItemDetails = () => {
   const { id } = useParams();
@@ -17,7 +17,7 @@ const FoundItemDetails = () => {
   useEffect(() => {
     const fetchItem = async () => {
       try {
-        const response = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/items/found/${id}`);
+        const response = await apiClient.get(`/api/items/found/${id}`);
         const payload = response.data?.data?.item;
         if (!payload) {
           throw new Error('Item not found');

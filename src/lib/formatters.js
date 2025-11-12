@@ -10,6 +10,7 @@ const formatMedia = (media = []) =>
     isPrimary: !!entry.is_primary,
     createdAt: entry.created_at,
     format: entry.format,
+    source: entry.source || entry.media_source || null,
   }));
 
 const derivePrimaryImage = (media = [], fallbackUrl = '') => {
@@ -83,7 +84,9 @@ export const formatClaim = (claim = {}) => {
   const status = fallback(claim.status, 'pending');
   const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
 
-  const media = formatMedia(claim.item_media);
+  const claimMedia = formatMedia(claim.claim_media);
+  const itemMedia = formatMedia(claim.item_media);
+  const media = claimMedia.length > 0 ? claimMedia : itemMedia;
 
   return {
     id: claim.id,
@@ -101,6 +104,8 @@ export const formatClaim = (claim = {}) => {
     created_at: claim.created_at,
     updated_at: claim.updated_at,
     media,
+    claimMedia,
+    itemMedia,
     raw: claim
   };
 };

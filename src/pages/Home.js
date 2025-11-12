@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Package, AlertCircle } from 'lucide-react';
-import axios from 'axios';
 import ItemCard from '../components/ItemCard';
 import Loader from '../components/Loader';
 import { formatLostItem, formatFoundItem } from '../lib/formatters';
+import apiClient from '../lib/apiClient';
 
 const Home = () => {
   const [lostItems, setLostItems] = useState([]);
@@ -15,15 +15,25 @@ const Home = () => {
     const fetchFeaturedItems = async () => {
       try {
         const [lostRes, foundRes] = await Promise.all([
-          axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/items/lost`),
-          axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/items/found`)
+          apiClient.get('/api/items/lost'),
+          apiClient.get('/api/items/found'),
         ]);
 
         const lostItemsPayload = lostRes.data?.data?.items ?? [];
         const foundItemsPayload = foundRes.data?.data?.items ?? [];
 
-        setLostItems(lostItemsPayload.map(formatLostItem).slice(0, 3));
-        setFoundItems(foundItemsPayload.map(formatFoundItem).slice(0, 3));
+        const formattedLostItems = lostItemsPayload.map(formatLostItem);
+        const formattedFoundItems = foundItemsPayload.map(formatFoundItem);
+
+        const visibleLostItems = formattedLostItems
+          .filter((item) => item.workflowStatus !== 'claimed' && item.workflowStatus !== 'closed')
+          .slice(0, 3);
+        const visibleFoundItems = formattedFoundItems
+          .filter((item) => item.workflowStatus !== 'claimed' && item.workflowStatus !== 'closed')
+          .slice(0, 3);
+
+        setLostItems(visibleLostItems);
+        setFoundItems(visibleFoundItems);
       } catch (error) {
         console.error('Error fetching items:', error);
       } finally {

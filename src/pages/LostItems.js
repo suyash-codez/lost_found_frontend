@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import apiClient from '../lib/apiClient';
 import ItemCard from '../components/ItemCard';
 import Loader from '../components/Loader';
 import { Search, Filter } from 'lucide-react';
@@ -15,7 +15,7 @@ const LostItems = () => {
   useEffect(() => {
     const fetchItems = async () => {
       try {
-        const response = await axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/items/lost`);
+        const response = await apiClient.get('/api/items/lost');
         const payload = response.data?.data?.items ?? [];
         const formattedItems = payload.map(formatLostItem);
 

@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import ItemCard from '../components/ItemCard';
 import Loader from '../components/Loader';
 import { User, Mail } from 'lucide-react';
 import { formatLostItem, formatFoundItem } from '../lib/formatters';
+import apiClient from '../lib/apiClient';
 
 const Profile = () => {
   const { user, token } = useAuth();
@@ -15,20 +15,14 @@ const Profile = () => {
     const fetchUserItems = async () => {
       try {
         const [lostResponse, foundResponse] = await Promise.all([
-          axios.get(
-            `${process.env.REACT_APP_BACKEND_URL}/api/items/lost`,
-            {
-              params: { user_id: user.id },
-              headers: { Authorization: `Bearer ${token}` }
-            }
-          ),
-          axios.get(
-            `${process.env.REACT_APP_BACKEND_URL}/api/items/found`,
-            {
-              params: { finder_id: user.id },
-              headers: { Authorization: `Bearer ${token}` }
-            }
-          )
+          apiClient.get('/api/items/lost', {
+            params: { user_id: user.id },
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          apiClient.get('/api/items/found', {
+            params: { finder_id: user.id },
+            headers: { Authorization: `Bearer ${token}` },
+          }),
         ]);
 
         const lostItems = lostResponse.data?.data?.items?.map(formatLostItem) ?? [];

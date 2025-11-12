@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { UserPlus, Mail, Lock, User } from 'lucide-react';
+import apiClient from '../lib/apiClient';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -21,10 +21,7 @@ const Register = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL}/api/auth/register`,
-        formData
-      );
+      const response = await apiClient.post('/api/auth/register', formData);
 
       const { data } = response.data || {};
       if (!data?.access_token || !data?.user) {

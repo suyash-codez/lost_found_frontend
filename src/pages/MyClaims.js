@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { Calendar, Phone, Video } from 'lucide-react';
 import { formatClaim } from '../lib/formatters';
+import apiClient from '../lib/apiClient';
 
 const MyClaims = () => {
   const { user, token } = useAuth();
@@ -12,10 +12,9 @@ const MyClaims = () => {
   useEffect(() => {
     const fetchClaims = async () => {
       try {
-        const response = await axios.get(
-          `${process.env.REACT_APP_BACKEND_URL}/api/claims/${user.id}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        const response = await apiClient.get(`/api/claims/${user.id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         const payload = response.data?.data?.claims ?? [];
         setClaims(payload.map(formatClaim));
       } catch (error) {
@@ -96,22 +95,26 @@ const MyClaims = () => {
                     </div>
                   </div>
 
-                  {claim.media && claim.media.length > 0 && (
+                  {(claim.claimMedia?.length || 0) > 0 && (
                     <div className="mt-4">
                       <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
-                        Submitted Proof
+                        Your Submitted Proof
                       </p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {claim.media.map((media, index) => (
+                        {claim.claimMedia.map((media, index) => (
                           <div
                             key={media.id || index}
                             className="relative h-32 rounded-xl overflow-hidden border border-slate-200 bg-slate-100"
                           >
-                            <img
-                              src={media.previewUrl}
-                              alt={`Claim proof ${index + 1}`}
-                              className="w-full h-full object-cover"
-                            />
+                            {media.type === 'video' ? (
+                              <video src={media.previewUrl} className="w-full h-full object-cover" controls={false} />
+                            ) : (
+                              <img
+                                src={media.previewUrl}
+                                alt={`Claim proof ${index + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
                             {media.type === 'video' && (
                               <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center">
                                 <Video className="w-6 h-6 text-white" />
@@ -126,7 +129,45 @@ const MyClaims = () => {
                         ))}
                       </div>
                       <p className="text-[11px] text-slate-500 mt-2">
-                        Media appears blurred to protect privacy. Admins review the original files during verification.
+                        These files are visible only to you and the admin team while your claim is processed.
+                      </p>
+                    </div>
+                  )}
+                  {(claim.itemMedia?.length || 0) > 0 && (
+                    <div className="mt-4">
+                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">
+                        Item Media Submitted by Reporter
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {claim.itemMedia.map((media, index) => (
+                          <div
+                            key={media.id || index}
+                            className="relative h-32 rounded-xl overflow-hidden border border-slate-200 bg-slate-100"
+                          >
+                            {media.type === 'video' ? (
+                              <video src={media.previewUrl} className="w-full h-full object-cover" controls={false} />
+                            ) : (
+                              <img
+                                src={media.previewUrl}
+                                alt={`Item media ${index + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                            {media.type === 'video' && (
+                              <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center">
+                                <Video className="w-6 h-6 text-white" />
+                              </div>
+                            )}
+                            {media.isPrimary && (
+                              <span className="absolute top-1 left-1 px-2 py-1 text-[10px] font-semibold bg-slate-600 text-white rounded-full uppercase">
+                                Primary
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-2">
+                        These references were uploaded with the original lost item report.
                       </p>
                     </div>
                   )}

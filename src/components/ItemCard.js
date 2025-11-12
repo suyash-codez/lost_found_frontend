@@ -27,10 +27,21 @@ const ItemCard = ({ item }) => {
             <span className="text-slate-400 text-2xl">📦</span>
           </div>
         )}
-        <div className="absolute top-1.5 right-1.5">
+        <div className="absolute top-1.5 right-1.5 flex flex-col gap-1">
           <span className={`badge ${item.status === 'lost' ? 'badge-lost' : 'badge-found'}`}>
             {item.status === 'lost' ? 'Lost' : 'Found'}
           </span>
+          {item.workflowStatus && item.workflowStatus !== 'available' && item.workflowStatus !== 'pending' && (
+            <span className={`badge ${
+              item.workflowStatus === 'claimed' ? 'badge-verified' : 
+              item.workflowStatus === 'closed' ? 'badge-returned' : 
+              'badge-pending'
+            }`}>
+              {item.workflowStatus === 'claimed' ? 'Claimed' : 
+               item.workflowStatus === 'closed' ? 'Returned' : 
+               item.workflowStatus}
+            </span>
+          )}
         </div>
       </div>
 

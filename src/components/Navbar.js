@@ -26,6 +26,9 @@ const Navbar = () => {
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center space-x-5">
+            <Link to="/" className="text-slate-700 hover:text-blue-600 font-medium transition-colors text-sm" data-testid="nav-home">
+              Home
+            </Link>
             <Link to="/items/lost" className="text-slate-700 hover:text-blue-600 font-medium transition-colors text-sm" data-testid="nav-lost-items">
               Lost Items
             </Link>
@@ -88,6 +91,9 @@ const Navbar = () => {
         {/* Mobile Menu */}
         {isOpen && (
           <div className="md:hidden py-3 space-y-2" data-testid="mobile-menu">
+            <Link to="/" className="block py-2 text-slate-700 hover:text-blue-600 text-sm" onClick={() => setIsOpen(false)}>
+              Home
+            </Link>
             <Link to="/items/lost" className="block py-2 text-slate-700 hover:text-blue-600 text-sm" onClick={() => setIsOpen(false)}>
               Lost Items
             </Link>

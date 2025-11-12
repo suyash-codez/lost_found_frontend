@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import apiClient from '../lib/apiClient';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { Shield, Check, X, RotateCcw, Eye, Video, Image as ImageIcon } from 'lucide-react';
@@ -18,10 +18,9 @@ const AdminPanel = () => {
 
   const fetchClaims = async () => {
     try {
-      const response = await axios.get(
-        `${process.env.REACT_APP_BACKEND_URL}/api/claims/admin`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const response = await apiClient.get('/api/claims/admin', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       const payload = response.data?.data?.claims ?? [];
       setClaims(payload.map(formatClaim));
     } catch (error) {
@@ -38,8 +37,8 @@ const AdminPanel = () => {
 
   const updateClaimStatus = async (claimId, status) => {
     try {
-      await axios.put(
-        `${process.env.REACT_APP_BACKEND_URL}/api/claims/${claimId}/verify`,
+      await apiClient.put(
+        `/api/claims/${claimId}/verify`,
         { status },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -60,13 +59,25 @@ const AdminPanel = () => {
     });
 
     try {
-      const response = await axios.get(
-        `${process.env.REACT_APP_BACKEND_URL}/api/claims/${claim.id}/media`,
+      const response = await apiClient.get(
+        `/api/claims/${claim.id}/media`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
       const data = response.data?.data || {};
-      const secureMedia = formatMediaList(data.item?.media || data.claim?.item_media || []);
+      const claimMedia = formatMediaList(
+        (data.claim?.claim_media || []).map((media) => ({
+          ...media,
+          source: 'claim',
+        }))
+      );
+      const itemMedia = formatMediaList(
+        (data.item?.media || data.claim?.item_media || []).map((media) => ({
+          ...media,
+          source: 'item',
+        }))
+      );
+      const secureMedia = [...claimMedia, ...itemMedia];
       setGalleryModal((prev) => ({
         ...prev,
         loading: false,
@@ -279,11 +290,23 @@ const AdminPanel = () => {
                         <span className="text-sm font-semibold text-slate-700 capitalize">
                           {media.type}
                         </span>
-                        {media.isPrimary && (
-                          <span className="inline-flex px-2 py-1 text-xs font-semibold bg-blue-500 text-white rounded-full uppercase">
-                            Primary
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {media.source === 'claim' && (
+                            <span className="inline-flex px-2 py-1 text-xs font-semibold bg-indigo-100 text-indigo-600 rounded-full uppercase tracking-wide">
+                              Claim Proof
+                            </span>
+                          )}
+                          {media.source === 'item' && (
+                            <span className="inline-flex px-2 py-1 text-xs font-semibold bg-slate-100 text-slate-600 rounded-full uppercase tracking-wide">
+                              Item Media
+                            </span>
+                          )}
+                          {media.isPrimary && (
+                            <span className="inline-flex px-2 py-1 text-xs font-semibold bg-blue-500 text-white rounded-full uppercase">
+                              Primary
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}

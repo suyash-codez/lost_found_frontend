@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { Upload, AlertCircle, X, Video } from 'lucide-react';
+import apiClient from '../lib/apiClient';
 
 const ReportLost = () => {
   const navigate = useNavigate();
@@ -120,8 +120,8 @@ const ReportLost = () => {
         submitData.append('video', videoFile);
       }
 
-      await axios.post(
-        `${process.env.REACT_APP_BACKEND_URL}/api/items/lost`,
+      await apiClient.post(
+        '/api/items/lost',
         submitData,
         { 
           headers: { 
